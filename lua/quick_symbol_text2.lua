@@ -167,20 +167,8 @@ end
 
 -- 处理器
 local function processor(key_event, env)
-    local input_len = #env.engine.context.input
-    -- 长度为2时（包括 ;; 和 '`），激活处理器
-    if input_len == 2 then
-        return true
-    end
-    -- 匹配自定义触发键长度
-    if #env.trigger_list > 0 then
-        for _, trigger in ipairs(env.trigger_list) do
-            if input_len == #trigger then
-                return true
-            end
-        end
-    end
-    return false
+    -- 功能全部由 update_notifier 实现，处理器不拦截任何按键
+    return 2
 end
 
 return { init = init, fini = fini, func = processor }

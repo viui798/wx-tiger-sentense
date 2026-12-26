@@ -726,7 +726,7 @@ sort: by_weight
 礴	ml,k-￣k	0
 欂	el,k-￣k	0
 𬭛	zk,r-￣p	0
-不	cb,￣00	172148
+不	-cb,￣00	172148
 部	id,-t￣e	9511
 补	ty,￣b-0	7609
 步	ss,￣i-0	4324
@@ -1273,7 +1273,7 @@ sort: by_weight
 脞	vj,j￣g-	2
 棤	el,o￣r-	0
 莝	lj,j￣g-	0
-大	md,￣00	118314
+大	-md,￣00	118314
 打	ua,-￣d0	52669
 答	rj,d-￣k	15261
 达	mu,-￣c0	8191
@@ -1368,8 +1368,8 @@ sort: by_weight
 筜	ry,b-￣j	2
 𣗋	es,p-￣e	0
 𬍡	ka,e￣i-	0
-到	yp,￣d0	325974
-道	ho,u￣c	25835
+到	-yp,￣d0	325974
+道	-ho,u￣c	25835
 刀	pd,-￣00	11823
 倒	jy,-p￣d	9771
 岛	xv,-￣s0	4338
@@ -1387,8 +1387,8 @@ sort: by_weight
 忉	hp,￣d-0	5
 舠	ip,￣d-0	2
 鱽	wp,￣d-0	0
-的	un,i￣d	15186383
-得	wo,f￣k	63512
+的	-un,i￣d	15186383
+得	-wo,f￣k	63512
 地	ge,-￣y0	118315
 德	wn,-y￣h	6242
 锝	zo,f-￣k	131
@@ -1562,7 +1562,7 @@ sort: by_weight
 垌	gm,f-￣d	6
 胨	vr,y-￣x	2
 𬟽	cr,y￣x-	0
-都	qo,t￣e	405795
+都	-qo,t￣e	405795
 斗	jd,-￣00	1886
 抖	uj,￣d-0	1711
 豆	zd,-￣00	1614
@@ -1701,7 +1701,7 @@ sort: by_weight
 恩	rm,h-￣x	3723
 摁	ur,m-￣h	855
 蒽	lr,m￣h-	34
-而	le,￣00	544963
+而	-le,￣00	544963
 二	me,-￣00	53511
 儿	pe,-￣00	8247
 耳	qe,-￣00	2684
@@ -2363,7 +2363,7 @@ sort: by_weight
 崡	va,k-￣m	0
 嵅	vn,f￣d-	0
 蔊	lc,o￣e-	0
-行	px,￣00	10896
+行	-px,￣00	10896
 杭	ez,o-￣j	285
 航	iz,o-￣j	261
 沆	kz,o-￣j	9
@@ -2394,7 +2394,7 @@ sort: by_weight
 嗥	du,m-￣n	11
 颢	og,y￣w-	9
 嚆	dl,g-￣g	0
-和	xd,￣k0	2182387
+和	-xd,￣k0	2182387
 喝	do,n-￣f	13710
 核	ek,￣h-0	3848
 盒	jd,a-￣m	2231
@@ -3194,7 +3194,7 @@ sort: by_weight
 泂	km,d￣k-	6
 䌹	im,d-￣k	0
 𬳶	nm,d￣k-	0
-就	gy,o￣y	599039
+就	-gy,o￣y	599039
 酒	ky,-￣y0	14287
 旧	go,￣r-0	7556
 救	fk,i-￣h	4865
@@ -3414,7 +3414,7 @@ sort: by_weight
 栲	eq,f-￣a	4
 洘	kq,f-￣a	1
 㸆	cq,d-￣r	0
-可	zk,￣00	101567
+可	-zk,￣00	101567
 课	sq,e-￣m	33142
 克	cp,-￣e0	13538
 科	xj,-￣d0	4982
@@ -3599,7 +3599,7 @@ sort: by_weight
 砬	mi,￣l-0	0
 鞡	tu,i￣l-	0
 𬶟	wx,p-￣d	0
-来	ah,￣b0	309722
+来	-ah,￣b0	309722
 莱	la,h-￣b	1373
 赖	xx,o-￣b	888
 铼	za,h-￣b	88
@@ -3681,7 +3681,7 @@ sort: by_weight
 络	is,-￣g0	85
 耢	al,w￣s-	0
 𫭼	gl,w￣s-	0
-了	rl,￣00	1718749
+了	-rl,￣00	1718749
 乐	by,￣x-0	3768
 勒	ts,￣l-0	1408
 叻	ds,￣lk	162
@@ -4540,7 +4540,7 @@ sort: by_weight
 馁	qy,b￣n-	15
 嫩	bx,h-￣p	1294
 恁	jt,g￣h-	164
-能	kv,v￣v	240318
+能	-kv,v￣v	240318
 你	jx,-y￣x	491833
 尼	cv,￣b-0	1578
 逆	hs,u-￣c	1486
@@ -5329,7 +5329,7 @@ sort: by_weight
 荛	lp,f-￣p	1
 热	uk,-i￣c	8936
 惹	ln,d￣h-	1836
-人	jr,￣00	178602
+人	-jr,￣00	178602
 任	jt,-g￣s	3673
 认	sj,-￣r0	2013
 忍	pi,h-￣x	1330
@@ -5375,7 +5375,7 @@ sort: by_weight
 糅	pi,t￣e-	17
 蹂	pi,t-￣e	6
 𫐓	yi,t-￣e	0
-如	bd,￣k0	86405
+如	-bd,￣k0	86405
 入	ju,-￣00	7837
 乳	yh,a-￣e	558
 汝	kb,￣n-0	795
@@ -5629,7 +5629,7 @@ sort: by_weight
 陞	tt,l￣g-	42
 眚	lq,￣m-0	12
 嵊	vx,a-￣v	0
-是	ot,￣s0	1820840
+是	-ot,￣s0	1820840
 时	ok,-￣c0	296387
 式	pu,￣g-0	27275
 使	jf,-d￣b	34033
@@ -5794,7 +5794,7 @@ sort: by_weight
 睡	ql,l-￣g	6106
 税	xh,d-￣p	5290
 帨	rh,d-￣p	6
-说	sh,d￣p	138364
+说	-sh,d￣p	138364
 顺	ow,-￣y0	2297
 舜	yw,l-￣v	1190
 瞬	qy,w-￣v	152
@@ -6363,7 +6363,7 @@ sort: by_weight
 惘	hm,h-￣f	14
 魍	am,h-￣f	11
 尪	on,￣w-0	7
-为	is,i￣d	307615
+为	-is,i￣d	307615
 位	ji,-￣l0	20161
 未	aw,-￣00	11983
 味	da,-￣w0	5277
@@ -6470,7 +6470,7 @@ sort: by_weight
 蕹	lz,i￣u-	2
 鹟	hk,z￣x-	2
 𬭩	zh,k-￣z	0
-我	tu,p￣g	859575
+我	-tu,p￣g	859575
 窝	ed,-m￣j	1222
 握	uc,y-￣i	845
 沃	kt,m-￣d	469
@@ -7194,7 +7194,7 @@ sort: by_weight
 玚	na,e￣s-	3
 徉	wg,￣yc	1
 咉	dm,m￣d-	1
-要	vb,￣n0	261455
+要	-vb,￣n0	261455
 药	li,-n￣i	8084
 腰	vv,b-￣n	5586
 妖	bt,m-￣d	2744
@@ -7232,7 +7232,7 @@ sort: by_weight
 猺	my,a-￣f	0
 媱	by,a-￣f	0
 㙘	gv,b￣n-	0
-也	ey,￣00	665968
+也	-ey,￣00	665968
 页	wy,-￣00	9833
 野	di,￣v-0	1871
 夜	zj,v-￣y	2110
@@ -7256,7 +7256,7 @@ sort: by_weight
 馌	qg,k￣a-	3
 揶	uq,t-￣e	0
 以	vj,-￣r0	199615
-一	fi,￣00	101306
+一	-fi,￣00	101306
 亿	ja,￣i-0	33024
 已	vi,-￣00	28720
 亦	zc,￣h-0	8964
@@ -7763,7 +7763,7 @@ sort: by_weight
 扎	ua,￣e-0	2052
 拶	uo,l-￣x	16
 臜	vq,p￣o-	1
-在	ng,g￣t	1437211
+在	-ng,g￣t	1437211
 再	fm,g-￣t	160445
 载	np,y-￣c	1550
 哉	np,d-￣k	862
@@ -8114,7 +8114,7 @@ sort: by_weight
 榰	eq,o￣r-	0
 𦭜	ld,h-￣b	0
 𬃊	ex,n￣o-	0
-中	dg,￣s0	519632
+中	-dg,￣s0	519632
 众	jj,j-￣r	2927
 钟	zd,g-￣s	1800
 终	ih,w-￣b	1712

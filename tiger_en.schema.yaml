@@ -31,24 +31,13 @@ speller:
   alphabet: "abcdefghijklmnopqrstuvwxyz;"
   delimiter: " '"
   algebra:
-      
-    __include: 虎
-    __patch: AZtoaz
-translator:
-  dictionary: tiger_en
-  enable_user_dict: false
-
-虎:
-  - xlit/āáǎàōóǒòēéěèīíǐìūúǔùǖǘǚǜü/aaaaooooeeeeiiiiuuuuvvvvv/
-  - xform/'//
-  - derive/^([nl])ue$/$1ve/
-  - derive/'([nl])ue$/'$1ve/
-  - derive/^([jqxy])u/$1v/
-  - derive/'([jqxy])u/'$1v/
-  - xlit/ⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩ/abcdefghijklmnopqrstuvwxyz/
-
-AZtoaz:
-  __append:
+    - xlit/āáǎàōóǒòēéěèīíǐìūúǔùǖǘǚǜü/aaaaooooeeeeiiiiuuuuvvvvv/
+    - xform/'//
+    - derive/^([nl])ue$/$1ve/
+    - derive/'([nl])ue$/'$1ve/
+    - derive/^([jqxy])u/$1v/
+    - derive/'([jqxy])u/'$1v/
+    - xlit/ⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩ/abcdefghijklmnopqrstuvwxyz/
     - derive/A/a/
     - derive/B/b/
     - derive/C/c/
@@ -75,3 +64,6 @@ AZtoaz:
     - derive/X/x/
     - derive/Y/y/
     - derive/Z/z/
+translator:
+  dictionary: tiger_en
+  enable_user_dict: false

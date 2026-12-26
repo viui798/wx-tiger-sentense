@@ -29,6 +29,7 @@ switches:
     reset: 1
   - name: yin
     states: [ 关, 音码 ]
+    reset: 0
   - name: completion
     states: [ 关, 提示 ]
   - name: super_tips

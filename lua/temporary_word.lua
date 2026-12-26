@@ -1,3 +1,4 @@
+local files = require("tiger_files")
 -- # 自造简词系统 2026-04-27 15:03:05
 
 -- 基础依赖
@@ -27,16 +28,14 @@ function Utils.get_path(is_ios, is_user_txt)
     return base .. (is_ios and "rime_user_words.lua" or "custom_phrase/jianci.lua")
 end
 
-function Utils.save_lua_table(path, data)
+function Utils.save_lua_table(path, data, backup)
     local lines = {"local user_words = {"}
     for k, v in pairs(data) do
         local safe_k = k:gsub('\\', '\\\\'):gsub('"', '\\"')
         table_insert(lines, string_format('    ["%s"] = {code = "%s", time = %d},', safe_k, v.code, v.time or 0))
     end
     table_insert(lines, "}\nreturn user_words")
-    local fd = io_open(path, "w+")
-    if fd then fd:write(table_concat(lines, "\n")) fd:close() return true end
-    return false
+    return files.write(path, table_concat(lines, "\n"), backup)
 end
 
 function Utils.utf8_sub(str, s, e)
@@ -82,11 +81,17 @@ function CodeTableDB.init(env, mode)
     local success, db = pcall(function() return userdb.LevelDb(db_name) end)
     if not success or not db then return end
     
-    db:open_read_only()
-    local db_ver = db:meta_fetch(META_VERSION_KEY)
+    -- 首次使用时尚无 LevelDB，直接走建库分支，避免只读打开空库。
+    local current = io.open(rime_api.get_user_data_dir() .. "/" .. db_name .. ".userdb/CURRENT", "rb")
+    local db_ver
+    if current then
+        current:close()
+        db:open_read_only()
+        db_ver = db:meta_fetch(META_VERSION_KEY)
+    end
     
     if db_ver ~= CURRENT_VERSION then
-        db:close()
+        if current then db:close() end
         db:open()
         local paths = {
             rime_api.get_user_data_dir() .. "/lua/" .. source_file,
@@ -172,6 +177,16 @@ function M.init(env)
     
     env.commit_history, env.commit_dict = {}, {}
     env.commit_conn = env.engine.context.commit_notifier:connect(function(ctx)
+        if ctx.input == "/jcql" then
+            local cand = ctx:get_selected_candidate()
+            if cand and cand.type == "tiger_clear" then
+                local ok, err = Utils.save_lua_table(Utils.get_path(env.is_ios), {}, true)
+                if not ok then files.report_error(err); return end
+                env.permanent_user_words, env.commit_dict, env.commit_history = {}, {}, {}
+                env.reverse_index, env.file_user_words, env.file_reverse_index = {}, {}, {}
+                return
+            end
+        end
         M.update_history(env, ctx:get_commit_text())
     end)
 end
@@ -307,15 +322,11 @@ function M.func(input, env)
     if ic == "" then return end
 
     if ic:sub(1,1) == "/" then
+        if ic == "/jcql" then
+            yield(Candidate("tiger_clear", 0, #ic, "", "确认备份并清空简词，Esc 取消"))
+            return
+        end
         local cmd_map = {
-            ["/jcql"] = function() 
-                env.permanent_user_words, env.commit_dict, env.commit_history = {}, {}, {}
-                env.reverse_index = {}
-                env.file_user_words = {}
-                env.file_reverse_index = {}
-                Utils.save_lua_table(Utils.get_path(env.is_ios), {})
-                return "※ 简词已清空" 
-            end,
             ["/wjjc"] = function() 
                 local processed, skipped = M.process_user_txt(env, true, true)
                 return string_format("※ 文件简词已加载 (处理:%d 跳过:%d)", processed or 0, skipped or 0)

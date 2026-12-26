@@ -366,7 +366,7 @@ symbol_table:
     '/xi': [ξ, Ξ]
     '/Omicron': [Ο]
     '/omicron': [ο, Ο]
-    '/om': [ο, Ο]
+    '/omi': [ο, Ο]
     '/Pi': [Π]
     '/pi': [π, Π]
     '/Rho': [Ρ]

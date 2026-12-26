@@ -1,0 +1,7 @@
+schema:
+  schema_id: guanhuzheng_1code
+  name: 官虎整单码表
+  version: "1.0"
+
+translator:
+  dictionary: guanhuzheng_1code

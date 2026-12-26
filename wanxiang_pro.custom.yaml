@@ -55,10 +55,15 @@ patch:
   # 输入引擎
 
   engine/processors/@before0: lua_processor@*quick_symbol_text2  #重复上屏
+  engine/processors/@before1: lua_processor@*wanxiang.super_english*P
+  engine/processors/@before2: lua_processor@*wanxiang.unicode_conversion*P
   engine/segmentors/@before4: affix_segmentor@yin_add_user
   engine/translators/@before1: lua_translator@*switch_translator
   engine/translators/@before6: lua_translator@*set_schema_pro
+  engine/translators/@before11: lua_translator@*new_statistics
   engine/translators/+: 
+    - lua_translator@*wanxiang.random_tools  # UUID/UUID7/ULID/随机密码
+    - lua_translator@*wanxiang.super_symbols # /sym 与 /emoji 超级符号检索
     - lua_translator@*wj                     #文件管理
     - table_translator@tiger_en
     - script_translator@yin_add_user
@@ -75,6 +80,15 @@ patch:
     - lua_filter@*switch_filter
     - uniquifier
     
+  grammar:
+    language: wanxiang-lts-zh-hans
+    collocation_max_length: 6
+    collocation_min_length: 2
+    collocation_penalty: -14
+    non_collocation_penalty: -6
+    weak_collocation_penalty: -100
+    rear_penalty: -18
+
   super_processor:
     limit_repeated: false
 
@@ -85,6 +99,14 @@ patch:
       add_user_dict: "^`[A-Za-z']*$"   # 虎码自造词
       semicolon: ";;"
       wj: "^/wj.*$"
+      super_sym: "^/sym[.?/][A-Za-z.]+$"
+      super_emoji: "^/emoji[.?/][A-Za-z.]+$"
+      super_sym_pre: "^/sym[.?/]?$"
+      super_emoji_pre: "^/emoji[.?/]?$"
+      unicode: "^U([0-9A-Fa-f]*|[xXhH][0-9A-Fa-f]*|[dD][0-9]*|[bB][01]*|[oO][0-7]*|0[xX][0-9A-Fa-f]*|0[dD][0-9]*|0[bB][01]*|0[oO][0-7]*|\\+[0-9A-Fa-f]*|c.*)$"
+      number: "^R(-|-?[0-9]+[.:]?[0-9]*)$"
+      sjc: "^[/o]rc\\d+[-+=op]?$"
+      nyr_diff: "^N(19|20)[0-9]{6}-[0-9]{0,8}$"
     
   punctuator:
     digit_separators: ":,."
@@ -92,7 +114,8 @@ patch:
     half_shape/+:
       ';' : [ ：, ； ]
   
-  key_binder/bindings/+: 
+  key_binder/bindings/+:
+    - { match: "^[A-Za-z].*$", accept: Shift+Return, send_sequence: '{option:tone_display=true}{Control+Return}{option:tone_display=restore}' }
     - { when: has_menu, accept: semicolon, send: 2 } #分号用于次选，微软、搜狗双拼不可启用
     - { when: has_menu, accept: "Control+m", toggle: english_word } #通过快捷键Control+m开关英文
     - { when: has_menu, accept: "Control+q", toggle: yin } #通过快捷键Control+q开关音码
@@ -128,7 +151,40 @@ patch:
     key: "‡"   
 
   wx_english:
-    __patch: wanxiang_pro.schema.yaml:/wanxiang_english
+    comment_format:
+      - "xform/^~.+$//"
+    dictionary: wanxiang_english
+    enable_completion: true
+    enable_sentence: true
+    english_spacing: smart
+    initial_quality: 2.1
+    max_candidates: 3
+    spacing_timeout: 5
+    trigger: "\\"
+    user_dict: en
+
+  unicode:
+    key: Control+u
+
+  random_tools:
+    uuid: "/uuid"
+    uuid7: "/uuidq"
+    ulid: "/ulid"
+    password: "/mima"
+    password_special: "/mimas"
+    password_lengths: "6,8,10,16"
+    chars:
+      upper: "ABCDEFGHJKLMNPQRSTUVWXYZ"
+      lower: "abcdefghijkmnopqrstuvwxyz"
+      digit: "23456789"
+      special: "!@#$%^&*_-+"
+
+  super_symbols:
+    prefix_sym: "/sym"
+    prefix_emoji: "/emoji"
+    max_candidates: 30
+    data_sym: "lua/data/codex_sym.txt"
+    data_emoji: "lua/data/codex_emoji.txt"
 
   # 虎码造词制造
   add_user_dict:
@@ -160,6 +216,12 @@ patch:
     suffix: "`"
     tips: "〔音〕"
     
+  tiger_en:
+    dictionary: tiger_en
+    enable_completion: false
+    enable_sentence: false
+    initial_quality: 2
+
   sentence:
     dictionary: tiger
     prism: wxh

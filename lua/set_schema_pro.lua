@@ -1,41 +1,69 @@
-local wanxiang = require("wanxiang/wanxiang")
+local storage = require("tiger_files")
+local file_exists = storage.exists
+local begin_marker = "# >>> 万象虎自动配置"
+local end_marker = "# <<< 万象虎自动配置"
 
--- 文件复制函数
-local function copy_file(src, dest)
-    local fi = io.open(src, "r")
-    if not fi then 
-        return false 
+-- 只替换本模块生成的块。无法识别的 YAML 保留原件，不尝试重写。
+local function merge_patch(original, generated, legacy_marker)
+    local text = original:gsub("\r\n", "\n")
+    local bom = text:match("^\239\187\191") or ""
+    text = text:sub(#bom + 1)
+    local first = text:find(begin_marker, 1, true)
+    local last = text:find(end_marker, 1, true)
+    if first or last then
+        if not first or not last or first >= last then return nil end
+        text = text:sub(1, first - 1) .. text:sub(last + #end_marker):gsub("^\n", "")
+    else
+        local legacy = text:find(legacy_marker, 1, true)
+        if legacy then
+            if not text:match("^patch:\n  speller/algebra:") then return nil end
+            text = text:sub(legacy + #legacy_marker):gsub("^\n", "")
+            if text:match("^ +[^ ]") then text = "patch:\n" .. text end
+        end
     end
-    local content = fi:read("*a")
-    fi:close()
-
-    local fo = io.open(dest, "w")
-    if not fo then 
-        return false 
+    if text ~= "" and text:sub(-1) ~= "\n" then text = text .. "\n" end
+    local offset, indent, inside
+    local pos = 1
+    for line in text:gmatch("([^\n]*)\n") do
+        local key = line:gsub([[^["']patch["']%s*:]], "patch:")
+        if key:match("^patch%s*:") then
+            if offset or not (key:match("^patch%s*:%s*$") or key:match("^patch%s*:%s*#")) then return nil end
+            offset, inside = pos + #line + 1, true
+        elseif not line:match("^%s*#") and line:find("%S") then
+            if line:match("^%.%.%.") then return nil end
+            if line:match("^%S") then inside = false end
+            if inside then
+                indent = indent or line:match("^( +)")
+                local name = line:match([[^%s*["']?([%w_/]+)["']?%s*:]])
+                if not indent or line:sub(#indent+1, #indent+1) == "-" then return nil end
+                if name and (name == "speller/algebra" or name == "sentence/prism"
+                    or name == "speller/delimiter" or name == "speller/alphabet") then return nil end
+            end
+        end
+        pos = pos + #line + 1
     end
-    fo:write(content)
-    fo:close()
-    return true
-end
-
--- 检查文件是否存在
-local function file_exists(path)
-    local f = io.open(path, "r")
-    if f then
-        f:close()
-        return true
+    if not offset then
+        text = text .. "patch:\n"
+        offset = #text + 1
     end
-    return false
+    indent = indent or "  "
+    local body = generated:sub(#"patch:\n" + 1):gsub("  ([^\n]*)\n", function(line)
+        return indent .. line .. "\n"
+    end)
+    local merged = text:sub(1, offset - 1) .. begin_marker .. "\n" .. body .. end_marker .. "\n" .. text:sub(offset)
+    if original:find("\r\n", 1, true) then merged = merged:gsub("\n", "\r\n") end
+    return bom .. merged
 end
 
 -- 替换方案函数
-local function replace_schema(file_path, target_schema)
-    local f = io.open(file_path, "r")
+local function replace_schema(file_path, target_schema, source)
+    local f = io.open(source or file_path, "rb")
     if not f then 
         return false 
     end
     local content = f:read("*a")
     f:close()
+    if not content then return false end
 
     -- 根据文件名决定替换模式
     if file_path:find("wanxiang_reverse") then
@@ -49,21 +77,21 @@ local function replace_schema(file_path, target_schema)
         content = content:gsub("([%s%-]*wanxiang_algebra:/base/)%S+", "%1" .. target_schema, 1)
     end
 
-    f = io.open(file_path, "w")
-    if not f then 
-        return false 
-    end
-    f:write(content)
-    f:close()
-    return true
+    return storage.write(file_path, content)
 end
 
 -- translator 主函数
 local function translator(input, seg, env)
     local schema_id = env.engine.schema.schema_id
-    
-    -- 如果方案本身是 wanxiang_pro，则禁用一切指令
-    if schema_id == "wanxiang_pro" then
+
+    -- 快捷切换到独立方案「官虎整」（guanhuzheng）
+    if input == "/ghz" and schema_id ~= "guanhuzheng" then
+        yield(Candidate("switch_schema:guanhuzheng", seg.start, seg._end, "", "切换到〔官虎整〕"))
+        return
+    end
+
+    -- 万象拼音原生支持 /znabc，这里只补充 README 中的别名。
+    if schema_id == "wanxiang_pro" and input ~= "/abc" then
         return
     end
 
@@ -99,21 +127,13 @@ local function translator(input, seg, env)
         -- 1. 先读取原有文件内容
         local old_content = ""
         if file_exists(target_file) then
-            local f = io.open(target_file, "r")
-            if f then
-                old_content = f:read("*a")
-                f:close()
+            old_content = storage.read(target_file)
+            if not old_content then
+                yield(Candidate("switch", seg.start, seg._end, "读取配置失败，未修改", ""))
+                return
             end
         end
-
-        -- 2. 查找分隔符，提取头部受控区域的内容
-        local start_idx, end_idx = string.find(old_content, marker, 1, true)
-        local head_part = ""
-        if start_idx then
-            head_part = string.sub(old_content, 1, start_idx - 1)
-        else
-            head_part = old_content
-        end
+        local head_part = old_content
 
         -- 3. 构造新的头部 YAML 内容
         local yaml_head = "patch:\n" ..
@@ -159,37 +179,16 @@ local function translator(input, seg, env)
             yaml_head = yaml_head .. "  sentence/prism: 9jianhu\n"
         end
 
-        -- 加上分隔符
-        yaml_head = yaml_head .. marker
-
-        -- 4. 拼接最终内容
-        local final_content = ""
-        if start_idx then
-            -- 如果存在分隔符，只替换分隔符及其之前的内容，保留之后的内容
-            final_content = yaml_head .. string.sub(old_content, end_idx + 1)
-        else
-            -- 如果不存在分隔符，将新内容放置于文件最开头，并保留原内容
-            if old_content ~= "" and not string.match(old_content, "^%s*$") then
-                -- 移除原内容开头的多余空白，避免产生多余空行
-                old_content = string.gsub(old_content, "^%s+", "")
-                final_content = yaml_head .. "\n" .. old_content
-            else
-                final_content = yaml_head .. "\n"
-            end
-        end
-        
-        -- 5. 写入文件
-        local f = io.open(target_file, "w")
-        if f then
-            f:write(final_content)
-            f:close()
+        local final_content = merge_patch(old_content, yaml_head, marker)
+        if not final_content then
+            yield(Candidate("switch", seg.start, seg._end, "已有配置冲突，未修改 " .. schema_id .. ".custom.yaml", ""))
+        elseif final_content == old_content or storage.write(target_file, final_content) then
             yield(Candidate("switch", seg.start, seg._end, "已更新 " .. schema_id .. ".custom.yaml，请手动重新部署", ""))
         else
             yield(Candidate("switch", seg.start, seg._end, "更新文件失败", ""))
         end
         return
     end
-    -- ============================================== --
 
     -- 处理直接辅助/间接辅助切换 (统一只处理 wanxiang_pro)
     if input == "/zjf" or input == "/jjf" then
@@ -201,9 +200,11 @@ local function translator(input, seg, env)
         local total_hits, touched = 0, 0
         for _, p in ipairs(paths) do
             if file_exists(p) then
-                local f = io.open(p, "r")
-                local content = f:read("*a")
-                f:close()
+                local content = storage.read(p)
+                if not content then
+                    yield(Candidate("switch", seg.start, seg._end, "读取配置失败，未修改", ""))
+                    return
+                end
 
                 local n1, n2 = 0, 0
                 content, n1 = content:gsub("(%-+%s*wanxiang_algebra:/pro/)直接辅助(%s*#?.*)", "%1" .. target_aux .. "%2")
@@ -211,8 +212,10 @@ local function translator(input, seg, env)
                 local n = n1 + n2
 
                 if n > 0 then
-                    local w = io.open(p, "w")
-                    if w then w:write(content); w:close() end
+                    if not storage.write(p, content) then
+                        yield(Candidate("switch", seg.start, seg._end, "更新文件失败", ""))
+                        return
+                    end
                     total_hits = total_hits + n
                     touched = touched + 1
                 end
@@ -232,6 +235,7 @@ local function translator(input, seg, env)
         ["/mspy"] = "微软双拼",
         ["/zrm"] = "自然码",
         ["/sogou"] = "搜狗双拼",
+        ["/abc"] = "智能ABC",
         ["/znabc"] = "智能ABC",
         ["/ziguang"] = "紫光双拼",
         ["/pyjj"] = "拼音加加",
@@ -271,16 +275,15 @@ local function translator(input, seg, env)
             
             local dest = user_dir .. "/" .. name
 
-            if name == fourth_file and custom_file_exists then
-                -- 根目录自定义文件已存在，不复制，但依然修改内容
-                replace_schema(dest, target_schema)
-            else
-                -- 其他文件: 只有当源文件存在时才复制
-                if file_exists(src) then
-                    if copy_file(src, dest) then
-                        replace_schema(dest, target_schema)
-                    end
+            if file_exists(dest) then src = dest end
+            if file_exists(src) then
+                if not replace_schema(dest, target_schema, src) then
+                    yield(Candidate("switch", seg.start, seg._end, "更新失败 " .. name, ""))
+                    return
                 end
+            elseif name == fourth_file then
+                yield(Candidate("switch", seg.start, seg._end, "缺少 " .. name, ""))
+                return
             end
         end
 
@@ -293,4 +296,29 @@ local function translator(input, seg, env)
         end
     end
 end
-return translator
+
+local function init(env)
+    local ctx = env.engine and env.engine.context
+    if not ctx or not ctx.commit_notifier then return end
+    env.switch_commit_conn = ctx.commit_notifier:connect(function(context)
+        local cand = context:get_selected_candidate()
+        if not cand or type(cand.type) ~= "string" then return end
+        local target_id = cand.type:match("^switch_schema:([%w_]+)$")
+        if target_id and Schema and env.engine and env.engine.apply_schema then
+            env.engine:apply_schema(Schema(target_id))
+        end
+    end)
+end
+
+local function fini(env)
+    if env.switch_commit_conn then
+        env.switch_commit_conn:disconnect()
+        env.switch_commit_conn = nil
+    end
+end
+
+return setmetatable({ init = init, func = translator, fini = fini }, {
+    __call = function(_, ...)
+        return translator(...)
+    end,
+})

@@ -96,9 +96,14 @@ local sources = {
 }
 
 -- 2. 缓存管理
-local translator_cache = {}
-
 local function get_translator(env, source)
+    -- 翻译器绑定当前引擎和方案，切换后重新加载对应的 prism。
+    local schema_id = env.engine.schema.schema_id
+    if env.cache_schema ~= schema_id then
+        env.cache_schema = schema_id
+        env.translator_cache = {}
+    end
+    local translator_cache = env.translator_cache
     local name = source.name
     if not translator_cache[name] then
         local full_name = (source.type or "script_translator") .. "@" .. name
@@ -108,15 +113,17 @@ local function get_translator(env, source)
 end
 
 -- 3. 辅助函数
-local function create_candidate(env, source, cand, index, input_len)
+local function create_candidate(env, source, cand, index, input_len, seg)
     local schema_id = env.engine.schema.schema_id
     -- 【修改点】调用时也由 .default 改为 .fallback
     local cfg = source.candidate_config[schema_id] or source.candidate_config.fallback
     
-    local end_pos = cfg.dynamic_end and input_len or (cfg.end_pos or 0)
+    local start_pos = seg.start + (cfg.start or 0)
+    local length = cfg.dynamic_end and input_len or (cfg.end_pos or 0)
+    local end_pos = math.min(seg.start + length, seg._end)
     local cand_type = source.use_native_type and cand.type or cfg.type
     
-    local nc = Candidate(cand_type, cfg.start or 0, end_pos, cand.text, "")
+    local nc = Candidate(cand_type, start_pos, end_pos, cand.text, "")
     
     nc.quality = source.priority - index
     nc.comment = cand.comment and (cand.comment .. " " .. source.tag) or source.tag
@@ -136,10 +143,14 @@ end
 local function lua_translator(input, seg, env)
     local context = env.engine.context
     local schema_id = env.engine.schema.schema_id
+    if input == "" then return end
     local input_len = #context.input
+    -- 虎码的斜杠等特殊输入不交给整句翻译器，避免无候选时长时间回溯。
+    local allow_sentence = schema_id == "wanxiang_pro" or input:match("^[a-z]+$")
 
     for _, source in ipairs(sources) do
-        if should_enable_source(source, context, schema_id, input_len) then
+        if (source.name ~= "sentence" or allow_sentence)
+            and should_enable_source(source, context, schema_id, input_len) then
             local translator = get_translator(env, source)
             local translation = translator and translator:query(input, seg)
             
@@ -154,7 +165,7 @@ local function lua_translator(input, seg, env)
                 for cand in translation:iter() do
                     if not filter or filter(cand, env) then
                         count = count + 1
-                        yield(create_candidate(env, source, cand, count, input_len))
+                        yield(create_candidate(env, source, cand, count, #input, seg))
                         
                         if count >= max_cands then 
                             break 

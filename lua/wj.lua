@@ -1,3 +1,4 @@
+local files = require("tiger_files")
 local T={prefix="/wj"}
 local regex_enabled=true
 local regex_api={enable=function()regex_enabled=true end,disable=function()regex_enabled=false end,is_enabled=function()return regex_enabled end}
@@ -31,42 +32,83 @@ local function read_file(path)
 end
 
 local function write_file(path,content)
-    local file=io.open(path,"w")
-    if not file then return false,"无法写入文件" end
-    for i,line in ipairs(content)do file:write(line..(i<#content and"\n"or""))end
-    file:close()
+    return files.write(path, table.concat(content, "\n"))
+end
+
+local function path_join(root, ...)
+    local path = root
+    for _, part in ipairs({...}) do
+        if path:sub(-1) ~= path_sep then path = path .. path_sep end
+        path = path .. part:gsub("^[/\\]+", "")
+    end
+    return path
+end
+
+local function safe_relative(path)
+    if path == "" or path:find("^[/\\]") or path:find("[:%c]") then return false end
+    for part in path:gmatch("[^/\\]+") do
+        if part == ".." or part == "." then return false end
+    end
     return true
 end
 
-local function path_join(...)
-    local res,parts="",{...}
-    for i,part in ipairs(parts)do
-        if i>1 and res:sub(-1)~=path_sep then res=res..path_sep end
-        res=res..part:gsub("^["..path_sep.."]","")
+local function quote(value)
+    if path_sep == "\\" then
+        if value:find('["%%!%c]') then return nil end
+        return '"' .. value .. '"'
     end
-    return res
+    return "'" .. value:gsub("'", "'\\''") .. "'"
 end
 
 local function scan_fs(user_dir,is_dir,pattern)
     local search_filter=pattern and pattern~=""and"*"..pattern.."*"or"*"
     local cmd
-    if path_sep=='\\'then
-        cmd=string.format('dir /b /s /a%s "%s"',is_dir and"d"or"-d",path_join(user_dir,search_filter))
+    if path_sep == "\\" then
+        local target = quote(path_join(user_dir,search_filter))
+        if not target then return {} end
+        cmd = "dir /b /s /a" .. (is_dir and "d " or "-d ") .. target
     else
-        cmd=string.format('find "%s" -type %s -name "%s"',user_dir,is_dir and"d"or"f",search_filter)
+        cmd = "find " .. quote(user_dir) .. " -type " .. (is_dir and "d" or "f") .. " -name " .. quote(search_filter)
     end
     local handle,res=io.popen(cmd),{}
     if not handle then return res end
-    local prefix=escape_lua_pattern(user_dir..path_sep)
+    local prefix="^"..escape_lua_pattern(user_dir..path_sep)
     for path in handle:lines()do
         local rel=path:gsub(prefix,"")
-        if not is_dir or rel~=""then table.insert(res,rel)end
+        if rel ~= path and safe_relative(rel) then table.insert(res,rel) end
     end
     handle:close()
     return res
 end
 
-function T.init(env)end
+-- 候选生成可以重复执行。只有提交本条确认候选时才操作文件。
+local function confirm(input, seg, env, label, action)
+    env.pending = {input = input, action = action}
+    yield(Candidate("tiger_file", seg.start, seg._end, "确认" .. label .. "，Esc 取消", ""))
+    return true
+end
+
+function T.init(env)
+    local ctx = env.engine.context
+    env.update_conn = ctx.update_notifier:connect(function(context)
+        if env.pending and env.pending.input ~= context.input then env.pending = nil end
+    end)
+    env.commit_conn = ctx.commit_notifier:connect(function(context)
+        local pending = env.pending
+        env.pending = nil
+        if not pending or pending.input ~= context.input then return end
+        local cand = context:get_selected_candidate()
+        if not cand or cand.type ~= "tiger_file" then return end
+        local ok, err = pending.action()
+        if not ok then files.report_error(err) end
+    end)
+end
+
+function T.fini(env)
+    env.pending = nil
+    if env.update_conn then env.update_conn:disconnect() end
+    if env.commit_conn then env.commit_conn:disconnect() end
+end
 
 local function fuzzy_search(search_terms,files)
     local results={}
@@ -97,8 +139,10 @@ local function search_filter(input_str,env,is_dir)
 end
 
 local function ensure_dir(full_dir_path)
-    local cmd=path_sep=='\\'and('if not exist "'..full_dir_path..'" mkdir "'..full_dir_path..'"')or('mkdir -p "'..full_dir_path..'"')
-    return os.execute(cmd)
+    local target = quote(full_dir_path)
+    if not target then return nil, "目录名无效" end
+    if path_sep == "\\" then return os.execute("if not exist " .. target .. " mkdir " .. target) end
+    return os.execute("mkdir -p " .. target)
 end
 
 local function unescape(str)return str:gsub("\\(.)",{n="\n",["\\"]="\\",r="\r",t="\t"})end
@@ -130,10 +174,15 @@ local function handle_fs(input,seg,env)
         if #res==0 then yield_cand(input,seg,"未找到匹配文件: "..term);return true end
         
         if input:match("^/wjdel\".+\"$")then
-            local target=res[1]
-            local ok,err=os.remove(path_join(rime_api.get_user_data_dir(),target))
-            yield_cand(input,seg,ok and("删除成功: "..target)or("删除失败: "..target.." "..(err or"")))
-            return true
+            if #res ~= 1 then
+                yield_cand(input,seg,"匹配多个文件，请加数字指定")
+                return true
+            end
+            local target = res[1]
+            local full = path_join(rime_api.get_user_data_dir(), target)
+            return confirm(input, seg, env, "删除 " .. target, function()
+                return os.remove(full)
+            end)
         end
         for i,f in ipairs(res)do yield_cand(input,seg,f,"📁"..i)end
         return true
@@ -170,19 +219,18 @@ local function handle_fs(input,seg,env)
         if not use_input then resolved_dir=res[1]end
         
         local real_p=(dir_part and file_part)and(use_input and(dir_part.."/"..file_part)or(resolved_dir.."/"..file_part))or(use_input and create_target or resolved_dir)
+        if not safe_relative(real_p) then yield_cand(input,seg,"路径无效"); return true end
         local full=path_join(rime_api.get_user_data_dir(),real_p)
-        if is_dir then
-            local cmd=path_sep=='\\'and('mkdir "'..full..'"')or('mkdir -p "'..full..'"')
-            local ok=os.execute(cmd)
-            yield_cand(input,seg,ok and("文件夹创建成功: "..real_p)or("文件夹创建失败: "..real_p))
-        else
-            local pdir=real_p:match("^(.*)[/\\][^/\\]*$")
-            if pdir then ensure_dir(path_join(rime_api.get_user_data_dir(),pdir))end
-            local f=io.open(full,"w")
-            if f then f:close();yield_cand(input,seg,"文件创建成功: "..real_p)
-            else yield_cand(input,seg,"文件创建失败: "..real_p)end
-        end
-        return true
+        if files.exists(full) then yield_cand(input,seg,"目标已存在"); return true end
+        return confirm(input, seg, env, "创建 " .. real_p, function()
+            if files.exists(full) then return nil, "目标已存在" end
+            if is_dir then return ensure_dir(full) end
+            local parent = real_p:match("^(.*)[/\\][^/\\]*$")
+            if parent and not ensure_dir(path_join(rime_api.get_user_data_dir(),parent)) then
+                return nil, "目录创建失败"
+            end
+            return files.write(full, "")
+        end)
     end
     return false
 end
@@ -206,13 +254,9 @@ local function handle_replace(input,seg,env)
             return true
         end
         newc=unescape(newc or"")
-        local lines={}
-        for l in newc:gmatch("[^\n]+")do table.insert(lines,l)end
-        if #lines==0 then table.insert(lines,"")end
-        local ok,err=write_file(full,lines)
-        if not ok then yield_cand(input,seg,"写入失败: "..(err or""));return true end
-        yield_cand(input,seg,"整体替换成功",(content and #content or 0).."行 → "..#lines.."行")
-        return true
+        return confirm(input, seg, env, "覆盖 " .. ms[1], function()
+            return files.write(full, newc, true)
+        end)
     end
 
     local fp,k,o,n=input:match("^/wj(.-)@([^/]+)/([^/]+)/([^/]*)/$")
@@ -240,14 +284,13 @@ local function handle_replace(input,seg,env)
     
     local info=sel_lines[1]
     if input:match("^/wj[^@]*@[^/]+/[^/]+/[^/]*/$")then
-        local nl=info.line:gsub(o,unescape(n or""),1)
+        local ok, nl = pcall(string.gsub, info.line, o, unescape(n or ""), 1)
+        if not ok then yield_cand(input,seg,"替换表达式无效");return true end
         if info.line==nl then yield_cand(input,seg,"未找到可替换内容");return true end
         content[info.idx]=nl
-        local ok,err=write_file(full,content)
-        if not ok then yield_cand(input,seg,"写入失败: "..(err or""));return true end
-        local disp=nl:gsub("\n","\\n")
-        yield_cand(input,seg,(n==""and"删除成功: "or"替换成功: ")..(#disp>40 and disp:sub(1,37).."..."or disp),"原行: "..info.line:sub(1,40))
-        return true
+        return confirm(input, seg, env, "修改 " .. ms[1] .. " 第" .. info.idx .. "行", function()
+            return files.write(full, table.concat(content, "\n"), true)
+        end)
     else
         local tip=info.line
         if o and o~=""then
@@ -272,7 +315,8 @@ local function handle_file(input,seg,env)
     if not target then return false end
     
     local ms,term=search_filter(target,env,false)
-    local full=path_join(rime_api.get_user_data_dir(),#ms==1 and ms[1]or term)
+    if #ms ~= 1 then yield_cand(input,seg,"请指定唯一文件"); return true end
+    local full=path_join(rime_api.get_user_data_dir(),ms[1])
     local content,err=read_file(full)
     if not content then yield_cand(input,seg,"读文件失败: "..(err or""));return true end
     
@@ -300,26 +344,32 @@ local function handle_cp_mv(input,seg,env)
     local is_move=input:sub(1,4)=="/wj&"
     local src_raw,dst_raw=input:match("^/wj[%+]?&(.-)&(.-)&$")
     if src_raw and dst_raw then
-        local s_ms,s_t=search_filter(src_raw,env,false)
-        if #s_ms~=1 then 
-            yield_cand(input,seg,#s_ms==0 and("未找到源文件: "..s_t)or("匹配"..#s_ms.."个源文件，请加数字"))
-            for i,f in ipairs(s_ms)do yield_cand(input,seg,f,"📄"..i)end
-            return true
+        local sources, _, src_idx, src_all = search_filter(src_raw,env,false)
+        local dirs, term, dst_idx, dst_all = search_filter(dst_raw,env,true)
+        if #sources ~= 1 or (src_idx and not src_all[src_idx]) then
+            yield_cand(input,seg,"请指定唯一源文件"); return true
         end
-        local d_ms,d_t=search_filter(dst_raw,env,true)
-        local user,r_src=rime_api.get_user_data_dir(),s_ms[1]
-        local fname=r_src:match("[^/\\]+$")or r_src
-        local f_dst,t_dir,new_dir="","",false
-        if #d_ms==1 then f_dst,t_dir=path_join(user,d_ms[1],fname),path_join(user,d_ms[1])
-        else new_dir=true;t_dir=path_join(user,d_t);if t_dir:sub(-1)~=path_sep then t_dir=t_dir..path_sep end;f_dst=path_join(t_dir,fname)end
-        if new_dir then ensure_dir(t_dir)end
-        local cont,err=read_file(path_join(user,r_src))
-        if not cont then yield_cand(input,seg,"源读取失败: "..(err or""));return true end
-        local ok,err=write_file(f_dst,cont)
-        if not ok then yield_cand(input,seg,"写入失败: "..(err or""));return true end
-        if is_move then os.remove(path_join(user,r_src))end
-        yield_cand(input,seg,(is_move and"移动"or"复制").."成功: "..r_src.." → "..(#d_ms==1 and d_ms[1]or d_t)..(new_dir and"（已新建目录）"or""))
-        return true
+        if #dirs > 1 or (dst_idx and not dst_all[dst_idx]) then
+            yield_cand(input,seg,"请指定唯一目标目录"); return true
+        end
+        local rel = dirs[1] or term
+        if not safe_relative(rel) then yield_cand(input,seg,"目标路径无效"); return true end
+        local user = rime_api.get_user_data_dir()
+        local src = path_join(user, sources[1])
+        local dir = path_join(user, rel)
+        local dst = path_join(dir, sources[1]:match("[^/\\]+$"))
+        if src == dst or files.exists(dst) then
+            yield_cand(input,seg,"源和目标相同或目标已存在"); return true
+        end
+        return confirm(input, seg, env, (is_move and "移动 " or "复制 ") .. sources[1] .. " → " .. rel, function()
+            if not dirs[1] and not ensure_dir(dir) then return nil, "目录创建失败" end
+            if files.exists(dst) then return nil, "目标已存在" end
+            -- 移动仅使用系统重命名，失败时保留原件。复制保留二进制内容。
+            if is_move then return os.rename(src, dst) end
+            local data, err = files.read(src)
+            if not data then return nil, err end
+            return files.write(dst, data)
+        end)
     end
     return false
 end
@@ -636,49 +686,52 @@ local function handle_zuci(input, seg, env)
     if input ~= "/zuci" then return false end
     local user_dir = rime_api.get_user_data_dir()
     local dicts_dir = path_join(user_dir, "dicts")
-    local zuci_dir = path_join(user_dir, "zu_ci")
-    ensure_dir(zuci_dir)
-    local targets = { "jichu.pro.dict.yaml", "lianxiang.pro.dict.yaml", "duoyin.pro.dict.yaml", "shici.pro.dict.yaml", "diming.pro.dict.yaml" }
-    local success_count = 0
-    local log = {}
-    for _, name in ipairs(targets) do
-        local src_path = path_join(dicts_dir, name)
-        local content = read_file(src_path)
-        local filename = name
-        if content then
-            local new_content = {}
-            for _, line in ipairs(content) do
-                table.insert(new_content, line)
-                if line:match("^%s*sort:%s*by_weight%s*$") then
-                    table.insert(new_content, "columns:")
-                    table.insert(new_content, "  - text")
-                    table.insert(new_content, "  - weight")
-                end
-            end
-            for i, line in ipairs(new_content) do
-                if line:find("\t") then
-                    line = line:gsub("\t.-\t", "\t")
-                    line = line:gsub("\t%D*$", "\t")
-                    new_content[i] = line
-                end
-            end
-            local dst_path = path_join(zuci_dir, filename)
-            local ok, err = write_file(dst_path, new_content)
-            if ok then
-                success_count = success_count + 1
-                table.insert(log, filename .. " (成功)")
-            else
-                table.insert(log, filename .. " (写入失败)")
-            end
-        else
-            table.insert(log, name .. " (未找到)")
+    local zuci_dir = path_join(user_dir, "zuci")
+    return confirm(input, seg, env, "备份并生成组词文件至 zuci", function()
+        if not ensure_dir(zuci_dir) then return nil, "无法创建 zuci 目录" end
+        local targets = { "jichu.pro.dict.yaml", "lianxiang.pro.dict.yaml", "duoyin.pro.dict.yaml", "shici.pro.dict.yaml", "diming.pro.dict.yaml" }
+        if files.exists(path_join(zuci_dir, "tiger_only.dict.yaml"))
+            or files.exists(path_join(zuci_dir, "wanxiang_pro_only.dict.yaml")) then
+            return require("tiger_zuci").refresh(user_dir, targets)
         end
-    end
-    yield_cand(input, seg, "组词词库处理完成: " .. success_count .. "/5", "查看 zu_ci 文件夹")
-    for i, msg in ipairs(log) do
-        yield_cand(input, seg, msg, "文件 " .. i)
-    end
-    return true
+        local success_count = 0
+        local log = {}
+        for _, name in ipairs(targets) do
+            local src_path = path_join(dicts_dir, name)
+            local content = read_file(src_path)
+            local filename = name
+            if content then
+                local new_content = {}
+                for _, line in ipairs(content) do
+                    table.insert(new_content, line)
+                    if line:match("^%s*sort:%s*by_weight%s*$") then
+                        table.insert(new_content, "columns:")
+                        table.insert(new_content, "  - text")
+                        table.insert(new_content, "  - weight")
+                    end
+                end
+                for i, line in ipairs(new_content) do
+                    if line:find("\t") then
+                        line = line:gsub("\t.-\t", "\t")
+                        line = line:gsub("\t%D*$", "\t")
+                        new_content[i] = line
+                    end
+                end
+                local dst_path = path_join(zuci_dir, filename)
+                local ok, err = files.write(dst_path, table.concat(new_content, "\n"), true)
+                if ok then
+                    success_count = success_count + 1
+                    table.insert(log, filename .. " (成功)")
+                else
+                    table.insert(log, filename .. " (写入失败)")
+                end
+            else
+                table.insert(log, name .. " (未找到)")
+            end
+        end
+        if success_count ~= #targets then return nil, table.concat(log, "，") end
+        return true
+    end)
 end
 
 function T.func(input,seg,env)

@@ -24,4 +24,5 @@ import_tables:
 #  - dicts/wuzhong.pro       #物种多样性
   - zuci/ext             # 扩展词库
   - zuci/moegirl         # 萌娘词库
+  - zuci/wanxiang_pro_only
 ...

@@ -4483,7 +4483,7 @@ preset_keys:
   Up: { label: '↑', send: Up }
   Right: { label: '→', send: Right }
   select_all: { label: '☑', send: Control+a }
-  Clear: { label: 清除, text: '{Control+a}{BackSpace}' } #全选并删除
+  ClearAllText: { label: 清除, text: '{Control+a}{BackSpace}' } #全选并删除
   
   rev: { label: '↶', send: Control+z }
   cut: { label: '✂', send: Control+x }

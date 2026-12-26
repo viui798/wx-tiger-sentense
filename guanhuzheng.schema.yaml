@@ -1,0 +1,170 @@
+# 官虎整：采用芝士虎整 1-4 码变长码表与 ; / ' 句中选重规则，由万象语言模型组句
+# 与万象虎（tiger）、虎码二三整句（mets）、虎码原码整句（xumn）并列
+__include: tiger.schema:/
+schema:
+  schema_id: guanhuzheng
+  name: 官虎整
+  version: "1.0"
+  dependencies:
+    - tiger_en
+    - tiger_lookup
+    - guanhuzheng_1code
+
+# 仅保留虎整句，禁用继承自 tiger.schema.yaml 的虎单/虎词（char_word）与对应开关
+switches:
+  - name: english_word
+    states: [ 中, 英 ]
+  - name: chaifen
+    states: [ 隐, 拆 ]
+  - name: pinyin
+    states: [ 字, pīn ]
+  - name: charset_filter
+    states: [ 全, 常 ]
+    reset: 1
+  - name: sentence
+    states: [ 关, 虎句 ]
+    reset: 1
+  - name: early_commit
+    states: [ 提前上屏关, 提前上屏开 ]
+    reset: 1
+  - name: yin
+    states: [ 关, 音码 ]
+    reset: 0
+  - name: completion
+    states: [ 关, 提示 ]
+  - name: super_tips
+    states: [ off, tips ]
+  - name: tone_display
+    states: [ 关, 句pīn ]
+  - options: [ comment_off, fuzhu_hint ]
+    states: [ 注关, 辅开 ]
+  - name: chaifen_switch
+    states: [ 拆分关, 拆分开 ]
+  - name: ascii_punct
+    states: [ ¥, $ ]
+  - name: full_shape
+    states: [ 半角, 全角 ]
+  - options: [ s2s, s2t, s2hk, s2tw ]
+    states: [ 简体, 通繁, 港繁, 臺繁 ]
+  - name: emoji
+    states: [ 🙃, 😄 ]
+  - name: udpf_switch
+    states: [ 关, U编 ]
+  - name: chinese_english
+    states: [ 关, 翻译 ]
+
+char_word:
+  dictionary: ""
+  user_dict: ""
+  enable_completion: false
+  enable_sentence: false
+
+# 独立 1 码表与稳定前缀提前上屏
+__patch:
+  engine/processors/@before0: lua_processor@*ghz_early_commit
+  engine/filters/@before0: lua_filter@*ghz_early_commit*context
+  engine/filters/@before1: lua_filter@*ghz_learning
+  engine/translators/+:
+    - table_translator@ghz_one_code
+
+early_commit:
+  required_steps: 2
+  required_consecutive: 6
+  retained_raw_length: 9
+  consensus_candidates: 2
+
+ghz_one_code:
+  dictionary: guanhuzheng_1code
+  enable_user_dict: false
+  enable_completion: false
+  enable_sentence: false
+  initial_quality: 100
+
+grammar:
+  language: wanxiang-lts-zh-hans
+  collocation_max_length: 6
+  collocation_min_length: 2
+  collocation_penalty: -14
+  non_collocation_penalty: -6
+  weak_collocation_penalty: -100
+  rear_penalty: -18
+
+translator:
+  dictionary: guanhuzheng
+  prism: guanhuzheng
+  enable_user_dict: false
+  enable_completion: false
+  enable_sentence: true
+  initial_quality: 99
+
+add_user_dict:
+  dictionary: guanhuzheng
+  prism: guanhuzheng
+user_dict_set:
+  dictionary: guanhuzheng
+  prism: guanhuzheng
+sentence:
+  dictionary: guanhuzheng
+  prism: guanhuzheng
+  enable_completion: false
+  enable_sentence: true
+
+speller:
+  # 官方虎整句规则：2-9、;、' 用于句中选重进入编码区，Tab 高亮下一项，Shift+Tab 高亮上一项，空格确认
+  alphabet: zyxwvutsrqponmlkjihgfedcbaZYXWVUTSRQPONMLKJIHGFEDCBA234567890_;*/\'[]
+  # initials 排除 ` 与 ' 以及数字，保留 ; 引导快符
+  initials: zyxwvutsrqponmlkjihgfedcbaZYXWVUTSRQPONMLKJIHGFEDCBA;\[]
+  delimiter: " _"
+  auto_select: true
+  auto_select_pattern: ^;\w+
+  algebra:
+    - derive/^([a-z])([a-z]+)$/*$2/
+    - derive/^([a-z])[a-z]([a-z]+)$/$1*$2/
+    - derive/^([a-z]{2})[a-z]([a-z])$/$1*$2/
+    - derive/^([a-z]+)[a-z]$/$1*/
+
+# 官方虎整句规则：2-9 用于句中选重，不用于直接选整句；Tab 按候选顺序移动高亮，空格确认
+menu:
+  page_size: 6
+  alternative_select_keys: "123456"
+  alternative_select_labels: ["1", "2", "3", "4", "5", "6"]
+
+# 关闭拼音声调回退，并放行数字 2-9 给 speller 做句中选重
+super_processor:
+  limit_repeated: false
+  enable_tone_fallback: false
+  digits_as_code: true
+
+# 官虎整中分号 ; 用于句中次选编码，直接定义 key_binder/bindings 避免继承 semicolon -> 2
+key_binder:
+  import_preset: default
+  shijian_keys: ["/", "o"]
+  select_first_character: bracketleft
+  select_last_character: bracketright
+  bindings:
+    - {accept: minus, send: Page_Up, when: has_menu}
+    - {accept: equal, send: Page_Down, when: has_menu}
+    - {accept: "Control+Shift+3", toggle: ascii_punct, when: always}
+    - {accept: "Control+Shift+numbersign", toggle: ascii_punct, when: always}
+    - {accept: "Control+Shift+4", toggle: s2t, when: always}
+    - {accept: "Control+Shift+dollar", toggle: s2t, when: always}
+    - {accept: "Alt+Left", send: "Shift+Left", when: composing}
+    - {accept: "Alt+Right", send: "Shift+Right", when: composing}
+    - {accept: "Control+w", send: "Control+BackSpace", when: composing}
+    - {accept: "Control+e", toggle: chinese_english, when: has_menu}
+    - {accept: "Control+c", toggle: chaifen_switch, when: has_menu}
+    - {accept: "Control+t", toggle: super_tips, when: has_menu}
+    - {accept: "Control+g", toggle: charset_filter, when: has_menu}
+    - {accept: "Control+g", toggle: charset_filter, when: composing}
+    - {accept: "Shift+space", select: .next, when: always}
+    - {accept: Tab, send: Down, when: has_menu}
+    - {accept: "Shift+Tab", send: Up, when: has_menu}
+    - {accept: "`", match: "^.*`$", send_sequence: "{BackSpace}{Home}{`}{`}{End}"}
+    - {accept: "/", match: "^/$", send_sequence: "{space}"}
+    - {match: "^[A-Za-z].*$", accept: Shift+Return, send_sequence: '{option:tone_display=true}{Control+Return}{option:tone_display=restore}'}
+    - {when: has_menu, accept: "Control+m", toggle: english_word}
+    - {when: has_menu, accept: "Control+q", toggle: yin}
+    - {when: has_menu, accept: "Control+y", toggle: pinyin}
+    - {when: has_menu, accept: "Control+z", toggle: chaifen}
+    - {when: has_menu, accept: "Control+r", toggle: completion}
+    - {when: has_menu, accept: "Control+a", toggle: sentence}

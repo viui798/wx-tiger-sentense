@@ -23,14 +23,14 @@ switches:
 engine:
   processors:
     - lua_processor@*quick_symbol_text2   #重复上屏
-    - lua_processor@*super_processor       #KP小键盘、字母选词、符号快打、超强分词、重复限制、退格限制、声调回退、以词定字
-    - lua_processor@*partial_commit        #通过ctrl+1~0局部提交10个字以内的句子的前几个字（一般为正确的前几个）使用时要遵循合理的分词结构能促进后续编码打出正确的词汇
-    - lua_processor@*super_sequence*P      #手动排序，高亮候选 ctrl+j左移动 ctrl+k 右移动 ctrl+l 移除位移  ctrl+p 置顶
-    - lua_processor@*super_tips            #超级提示模块：表情、简码、翻译、化学式、等等靠你想象
+    - lua_processor@*wanxiang.super_processor       #KP小键盘、字母选词、符号快打、超强分词、重复限制、退格限制、声调回退、以词定字
+    - lua_processor@*wanxiang.partial_commit        #通过ctrl+1~0局部提交10个字以内的句子的前几个字（一般为正确的前几个）使用时要遵循合理的分词结构能促进后续编码打出正确的词汇
+    - lua_processor@*wanxiang.super_sequence*P      #手动排序，高亮候选 ctrl+j左移动 ctrl+k 右移动 ctrl+l 移除位移  ctrl+p 置顶
+    - lua_processor@*wanxiang.super_tips            #超级提示模块：表情、简码、翻译、化学式、等等靠你想象
     - ascii_composer                       #处理英文模式及中英文切换
     - recognizer                           #与 matcher 搭配，处理符合特定规则的输入码，如网址、反查等 tags
     - key_binder                           #在特定条件下将按键绑定到其他按键，如重定义逗号、句号为候选翻页、开关快捷键等
-    - lua_processor@*key_binder            #绑定按键扩展能力，支持正则扩展将按键生效情景更加细化
+    - lua_processor@*wanxiang.key_binder            #绑定按键扩展能力，支持正则扩展将按键生效情景更加细化
     - speller                              #拼写处理器，接受字符按键，编辑输入
     - punctuator                           #符号处理器，将单个字符按键直接映射为标点符号或文字
     - selector                             #选字处理器，处理数字选字键〔可以换成别的哦〕、上、下候选定位、换页
@@ -46,16 +46,16 @@ engine:
   translators:
     - punct_translator                     #配合 punct_segmentor 转换标点符号
     - table_translator
-    - lua_translator@*set_schema_pro       #输入'/zrm'，快速切换为自然码双拼， /flypy→小鹤双拼 /mspy→微软双拼 /zrm→自然码 /sogou→搜狗双拼 /abc→智能ABC /ziguang→紫光双拼 /pyjj→拼音加加 /gbpy→国标双拼 /lxsq→乱序17 /pinyin→全拼
-    - lua_translator@*shijian              #农历、日期、节气、节日、时间、周、问候模板等等，触发清单看下文
-    - lua_translator@*unicode              #通过输入大写U引导，并输入Unicode编码获得汉字输出
-    - lua_translator@*super_calculator     #超级计算器，Lua内查看高级用法
+    - lua_translator@*set_schema_pro       #输入'/zrm'，快速切换为自然码双拼， /flypy→小鹤双拼 /mspy→微软双拼 /zrm→自然码 /sogou→搜狗双拼 /abc 或 /znabc→智能ABC /ziguang→紫光双拼 /pyjj→拼音加加 /gbpy→国标双拼 /lxsq→乱序17 /pinyin→全拼
+    - lua_translator@*wanxiang.shijian              #农历、日期、节气、节日、时间、周、问候模板等等，触发清单看下文
+    - lua_translator@*wanxiang.unicode              #通过输入大写U引导，并输入Unicode编码获得汉字输出
+    - lua_translator@*wanxiang.super_calculator     #超级计算器，Lua内查看高级用法
     - script_translator@yin_add_user      #音码自造词之制造词汇入口
     - history_translator@historyDM # 重复上屏 电脑
     - history_translator@historyDM3 # 重复上屏 电脑3
     - history_translator@historySJ # 重复上屏 手机
   filters:
-    - lua_filter@*super_sequence*F                  #手动排序，高亮候选 ctrl+j左移动 ctrl+k 右移动 ctrl+l 移除位移  ctrl+p 置顶 
+    - lua_filter@*wanxiang.super_sequence*F                  #手动排序，高亮候选 ctrl+j左移动 ctrl+k 右移动 ctrl+l 移除位移  ctrl+p 置顶
     - lua_filter@*db
     - lua_filter@*chaifen                          #拆分滤镜
     - lua_filter@*unicode_display                  #Unicode编码显示
