@@ -1,0 +1,7 @@
+schema:
+  schema_id: guanhuzheng_kf
+  name: 官虎整快符表
+  version: "1.0"
+
+translator:
+  dictionary: guanhuzheng_kf

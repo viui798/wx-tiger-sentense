@@ -1,0 +1,8 @@
+---
+name: guanhuzheng_kf
+version: "1.0"
+sort: by_weight
+use_preset_vocabulary: false
+import_tables:
+  - custom_phrase/kf
+...

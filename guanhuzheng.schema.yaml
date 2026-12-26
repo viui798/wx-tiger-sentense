@@ -9,6 +9,7 @@ schema:
     - tiger_en
     - tiger_lookup
     - guanhuzheng_1code
+    - guanhuzheng_kf
 
 # 仅保留虎整句，禁用继承自 tiger.schema.yaml 的虎单/虎词（char_word）与对应开关
 switches:
@@ -59,13 +60,14 @@ char_word:
   enable_completion: false
   enable_sentence: false
 
-# 独立 1 码表与稳定前缀提前上屏
+# 独立 1 码表、快符表与稳定前缀提前上屏
 __patch:
   engine/processors/@before0: lua_processor@*ghz_early_commit
   engine/filters/@before0: lua_filter@*ghz_early_commit*context
   engine/filters/@before1: lua_filter@*ghz_learning
   engine/translators/+:
     - table_translator@ghz_one_code
+    - table_translator@ghz_kf
 
 early_commit:
   required_steps: 2
@@ -75,6 +77,13 @@ early_commit:
 
 ghz_one_code:
   dictionary: guanhuzheng_1code
+  enable_user_dict: false
+  enable_completion: false
+  enable_sentence: false
+  initial_quality: 100
+
+ghz_kf:
+  dictionary: guanhuzheng_kf
   enable_user_dict: false
   enable_completion: false
   enable_sentence: false
