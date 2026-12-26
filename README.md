@@ -120,7 +120,7 @@
 - 本项目基于 [万象虎（zhhwux/wxzhh）](https://github.com/zhhwux/wxzhh) 与 [万象方案（amzxyz/rime-wanxiang）](https://github.com/amzxyz/rime-wanxiang) 修改。
 - `lua/wanxiang/` 与 `lua/data/` 下移植与修改的模块基于万象方案 v18.4.2，沿用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可，各文件头部均注明参考提交。
 - `guanhuzheng`（官虎整）码表与规则基于芝士虎整整理适配，原始数据与上游许可位于 `tools/ghz_src/`。
-- **QQ 交流与反馈群**：`809597773`
+- **QQ 交流与反馈群**：`1138613655`
 
 ---
 
