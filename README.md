@@ -33,31 +33,23 @@
 
 ## 安装与升级指南
 
-本仓库及 Release 压缩包均为**增量更新包**，需覆盖在 **万象虎 5.4 完整包** 之上使用。
+### 方式一：下载 Release 完整包（推荐，开箱即用）
+- 前往 [Releases](https://github.com/viui798/wx-tiger-sentense/releases) 下载 `wx-tiger-sentense-v1.0.0-full.zip`（完整包，已内置完整词库、差异表、Lua 生态与最新 366 MiB 万象语言模型 `wanxiang-lts-zh-hans.gram`）。
+- 备份原有 Rime 用户目录中的个人词库（如 `custom_phrase/`、`*.userdb/`），将压缩包解压覆盖到 Rime 用户目录（macOS 鼠须管默认为 `~/Library/Rime`），执行重新部署即可直接使用。
 
-### 1. 准备基础包
-- 先备份个人配置与用户词库（如 `custom_phrase/`、`*.userdb/`）。
-- 基础完整包可从 [网盘](https://share.feijipan.com/s/bpHxxlYM) 或 QQ 群文件（群号 `809597773`）获取（网盘另提供五笔版本）。
-- 配套最新语言模型 `wanxiang-lts-zh-hans.gram`（366 MiB）放置于 Rime 用户目录。
+### 方式二：从本 Git 仓库手动增量更新
+本 Git 仓库仅托管源码、方案与增量文件，需覆盖在 **万象虎 5.4 完整包** 之上使用：
 
-### 2. 覆盖增量包
-- 下载本仓库 [Releases](https://github.com/viui798/wx-tiger-sentense/releases) 中的最新版本压缩包并解压，覆盖到 Rime 用户目录（macOS 鼠须管默认为 `~/Library/Rime`）。
-- 合并时请保留本包中的 `lua/wanxiang/`、`lua/ghz_early_commit.lua`、`lua/ghz_learning.lua`、`lua/data/` 以及 `guanhuzheng*.yaml`，避免被旧版覆盖。
+1. **准备基础包**：基础完整包可从 [网盘](https://share.feijipan.com/s/bpHxxlYM) 或 QQ 群文件（群号 `809597773`）获取（网盘另提供五笔版本），并放入最新语言模型 `wanxiang-lts-zh-hans.gram`（366 MiB）。
+2. **覆盖增量文件**：将本仓库文件覆盖到 Rime 用户目录，保留本仓库的 `lua/wanxiang/`、`lua/ghz_early_commit.lua`、`lua/ghz_learning.lua`、`lua/data/` 以及 `guanhuzheng*.yaml`。
+3. **首次整理扩展词库（覆盖后、部署前）**：
+   ```bash
+   python3 tools/build_tiger_extensions.py ~/Library/Rime
+   ```
+   （其他平台替换为实际 Rime 用户目录；已处理过的目录重复运行会自动跳过。）
+4. **重新部署**：执行 Rime 重新部署即可生效。
 
-### 3. 首次安装整理扩展词库（覆盖后、部署前）
-在仓库根目录或增量包目录执行（其他平台请将路径替换为实际 Rime 用户目录）：
-
-```bash
-python3 tools/build_tiger_extensions.py ~/Library/Rime
-```
-
-- 该脚本会整理完整包中的七张 `zuci` 原表，生成小型差异表 `tiger_only` 与 `wanxiang_pro_only`，消除虎码与拼音词库中的冲突和异常。
-- 已处理过的目录重复运行会自动跳过；若底包已自带这两张差异表，可直接跳过此步。
-
-### 4. 重新部署
-执行 Rime 重新部署即可生效。
-
-### 5. 日常 `/zuci` 更新说明
+### 日常 `/zuci` 更新说明
 - 日常输入 `/zuci` 可从拼音词库更新五张组词表，自动保留已有显式编码与简词分解，仅在内容变化时备份并写入。
 - 若升级整套上游词库数据，请先备份个人词条，再使用同一版本的七张未处理原表重新运行 `tools/build_tiger_extensions.py`。
 - 开启虎句时，缺字词仍按 `tiger_dicts/tiger_rare.txt` 中的逐字全码追加到候选末尾（例如 `tzknbqt` 可选「阿瑠」）。
