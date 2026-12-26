@@ -2,7 +2,7 @@
 
 基于 [万象虎](https://github.com/zhhwux/wxzhh) 与 [万象方案](https://github.com/amzxyz/rime-wanxiang) 深度定制的 Rime 输入方案集合。结合虎码的高离散编码、万象高质量词库与最新 366 MiB 语言模型（`wanxiang-lts-zh-hans.gram`），提供多套并列整句方案与完整的 Lua 增强生态。
 
-> **当前版本**：芝士万象虎 第一版（`v1.0.0`，2026-12-26）  
+> **当前版本**：芝士万象虎 `v1.0.0`（2026-12-26）  
 > **基准底包**：万象虎 5.4 完整包（万象 15.9.10）+ `wanxiang-lts-zh-hans.gram`（2026-12-22，366 MiB）
 
 ---
@@ -34,7 +34,7 @@
 ## 安装与升级指南
 
 ### 方式一：下载 Release 完整包（推荐，开箱即用）
-- 前往 [Releases](https://github.com/viui798/wx-tiger-sentense/releases) 下载 `wx-tiger-sentense-v1.0.0-full.zip`（完整包，已内置完整词库、差异表、Lua 生态与最新 366 MiB 万象语言模型 `wanxiang-lts-zh-hans.gram`）。
+- 前往 [Releases](https://github.com/viui798/wx-tiger-sentense/releases) 下载 `viuiwx-tiger-sentense-v1.0.0.zip`（完整包，已内置完整词库、差异表、Lua 生态与最新 366 MiB 万象语言模型 `wanxiang-lts-zh-hans.gram`）。
 - 备份原有 Rime 用户目录中的个人词库（如 `custom_phrase/`、`*.userdb/`），将压缩包解压覆盖到 Rime 用户目录（macOS 鼠须管默认为 `~/Library/Rime`），执行重新部署即可直接使用。
 
 ### 方式二：从本 Git 仓库手动增量更新
@@ -126,7 +126,7 @@
 
 ## 更新日志
 
-### 芝士万象虎 第一版（`v1.0.0`，2026-12-26）
+### 芝士万象虎 `v1.0.0`（2026-12-26）
 - **新增「官虎整」（`guanhuzheng`）独立方案**：支持 `/ghz` 切换、1 码隔离、2–4 码纯虎整句、`Tab`/`Shift+Tab` 选重、完整编码自学习与可开关稳定前缀提前上屏。
 - **全量移植万象 v18.4.2 Lua 生态**：升级统计（首选率/次选率）、`key_binder` 混合动作、`super_english`、`random_tools`、`super_symbols`、`unicode_conversion`、`number_conversion` 及全套配套滤镜与数据表，同步 `grammar` 参数适配 366 MiB 万象模型。
 - **全面稳定性修复与清理**：
